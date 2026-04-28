@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeFile } from 'fs/promises';
+import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
+import { DATA_DIR } from '@/lib/db';
+
+const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,12 +20,14 @@ export async function POST(request: NextRequest) {
     const bytes = await file.arrayBuffer();
     const buffer = Buffer.from(bytes);
 
+    await mkdir(UPLOADS_DIR, { recursive: true });
+
     const ext = file.name.split('.').pop();
     const filename = `signatory-${Date.now()}.${ext}`;
-    const uploadPath = path.join(process.cwd(), 'public', 'uploads', filename);
+    const uploadPath = path.join(UPLOADS_DIR, filename);
 
     await writeFile(uploadPath, buffer);
-    return NextResponse.json({ url: `/uploads/${filename}` });
+    return NextResponse.json({ url: `/api/uploads/${filename}` });
   } catch (error) {
     console.error('Upload error:', error);
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
